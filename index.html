@@ -123,7 +123,7 @@ button{cursor:pointer}
 <div class="t" id="t">שגיאה בסנכרון או בשמירת הנתונים</div>
 <script>
 const IN=['משכורת יואל','משכורת חיה','קצבת ילדים','נכות','אחר'],OUT=['סופר','סופר טוב','דלק יואל','דלק חיה','קפה / מסעדה','ילדים','חיה קבוע','בגדים ילדים','שונות'];
-const IC={'משכורת יואל':'💼','משכורת חיה':'👩‍💼','קצבת ילדים':'👶','נכות':'🤝','אחר':'✨','סופר':'🛒','סופר טוב':'🥑','דלק':'⛽','קפה / מסעדה':'☕','ילדים':'🧸','חיה קבוע':'💖','בגדים ילדים':'👕','שונות':'🧾','דלק יואל':'⛽','דלק חיה':'⛽','בי״ס רועי':'🏫','ישיבה איתן':'📖','הלוואה':'🏦','חשמל':'💡','פלאפון':'📱','שכירות':'🏠','תרומה':'🤲','חיה חדר כושר':'🏋️','חיה לימודים':'🎓','אינטרנט':'🌐','ארנונה':'🏛️','גז':'🔥','מים':'💧','וועד בניין':'🏢'};
+const IC={'משכורת יואל':'💼','משכורת חיה':'👩‍💼','קצבת ילדים':'👶','נכות':'🤝','אחר':'✨','סופר':'🛒','סופר טוב':'🥑','דלק':'⛽','קפה / מסעדה':'☕','ילדים':'🧸','חיה קבוע':'💖','בגדים ילדים':'👕','שונות':'🧾','דלק יואל':'⛽','דלק חיה':'⛽','בי״ס רועי':'🏫','ישיבה איתן':'📖','הלוואה':'🏦','חשמל':'💡','פלאפון':'📱','שכירות':'🏠','תרומה':'🤲','חיה חדר כושר':'🏋️','חיה לימודים':'🎓','אינטרנט':'🌐','ארנונה':'🏛️','גז':'🔥','מים':'💧','וועד בניין':'🏢','בריאות':'🩺'};
 const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),T=()=>ymd(new Date());
@@ -220,9 +220,13 @@ async function saveReserve(){const v=parseFloat($('#rs').value);if(!(v>=0))retur
 function forecastEvents(n){const s=T();let b=balanceAt(s),mn=b,md=s,lo=b<minReserve?s:null,ng=b<0?s:null;const dl=[];
   for(let i=1;i<=n;i++){const d=new Date();d.setDate(d.getDate()+i);const ds=ymd(d),ch=tx.filter(t=>cashDate(t)==ds).reduce((a,t)=>a+esg(t),0);b+=ch;if(b<mn){mn=b;md=ds}if(b<minReserve&&!lo)lo=ds;if(b<0&&!ng)ng=ds;dl.push({ds,b,ch})}
   return{dl,mn,md,lo,ng,end:b}}
-function reserveAlertHTML(){const r=forecastEvents(90),s=T();
-  if(r.ng)return `<div class="alert-box">🚨 צפוי מינוס בחשבון ${r.ng==s?'כבר היום':'ב־'+dm(r.ng)}. היתרה הנמוכה ביותר: ${fm(r.mn)} ב־${dm(r.md)}.</div>`;
-  if(r.lo)return `<div class="alert-box">${r.lo==s?'היתרה היום ('+fm(balanceAt(s))+') נמוכה מהרף הבטוח שהגדרתם ('+fm(minReserve)+')':'צפויה ירידה מתחת לרף הבטוח ('+fm(minReserve)+') בתאריך '+dm(r.lo)}. אין מינוס צפוי ב־90 הימים הקרובים.</div>`;
+function monthMinus(y,m){const td=T(),ym=y+'-'+pad(m+1);if(ym<td.slice(0,7))return null;
+  const dim=new Date(y,m+1,0).getDate(),first=ym==td.slice(0,7)?+td.slice(8):1;let fd=null,lo=null,mn=0;
+  for(let d=first;d<=dim;d++){const ds=ym+'-'+pad(d),b=balanceAt(ds);if(b<0){if(!fd)fd=ds;if(b<mn)mn=b}if(b<minReserve&&!lo)lo=ds}
+  return{fd,lo,mn}}
+function reserveAlertHTML(){const r=monthMinus(view.y,view.m),td=T(),sd=x=>dm(x).slice(0,5);if(!r)return '';
+  if(r.fd)return `<div class="alert-box">🚨 צפוי מינוס ${r.fd==td?'כבר היום':'ב־'+sd(r.fd)}. גובה המינוס החודש: ${fm(r.mn)}</div>`;
+  if(r.lo)return `<div class="alert-box">${r.lo==td?'היתרה היום ('+fm(balanceAt(td))+') נמוכה מהרף הבטוח ('+fm(minReserve)+')':'היתרה צפויה לרדת מתחת לרף הבטוח ('+fm(minReserve)+') ב־'+sd(r.lo)}. אין מינוס צפוי החודש.</div>`;
   return ''}
 function openForecast(n=30){const r=forecastEvents(n);
   show(`<h3>תחזית תזרים ל־${n} יום</h3><div class="m ${r.mn<minReserve?'m-alert':'m2'}"><small>יתרה מינימלית צפויה (${dm(r.md)})</small><b>${fm(r.mn)}</b></div><div class="statline"><span>יתרה בסוף התקופה</span><b>${fm(r.end)}</b></div><div class="seg"><button class="${n==30?'on':''}" onclick="openForecast(30)">30 יום</button><button class="${n==90?'on':''}" onclick="openForecast(90)">90 יום</button></div><div style="max-height:38vh;overflow:auto">${r.dl.filter(x=>x.ch).map(x=>`<div class="statline"><span>${dm(x.ds)} ${fm(x.ch,1)}</span><b class="${x.b<minReserve?'bad':''}">${fm(x.b)}</b></div>`).join('')||'<p class="muted">אין תנועות צפויות בתקופה.</p>'}</div><button class="bt g" onclick="cl()">סגירה</button>`)}
@@ -296,8 +300,8 @@ function importBackup(){const inp=document.createElement('input');inp.type='file
     $('#rb').onclick=async()=>{cl();if(j.open!=null)open0=Number(j.open)||0;if(j.budgets&&typeof j.budgets=='object')budgets=j.budgets;if(Number.isFinite(Number(j.minReserve)))minReserve=Number(j.minReserve);if(Array.isArray(j.goals))goals=j.goals;if(Array.isArray(j.fixCats))fixCats=j.fixCats;if(j.bsched&&typeof j.bsched=='object')bsched=j.bsched;try{await put(L);await saveSettings()}catch(e){toast()}}
   }catch(e){toast()}};inp.click()}
 function editTx(id,all){const t=tx.find(x=>x.id===id);if(!t)return;editingId=id;editAll=!!all;f={type:t.type,cat:t.cat,done:!!t.done,rec:false,n:12,date:t.date,amt:String(t.amt),note:t.note||'',wid:t.wid,fix:t.type=='out'&&FIX().includes(t.cat),actual:t.done?(t.actualDate||t.date):T()};renderForm()}
-const FIX0=['בי״ס רועי','ישיבה איתן','הלוואה','חשמל','פלאפון','שכירות','תרומה','חיה חדר כושר','חיה לימודים','אינטרנט','ארנונה','גז','מים','וועד בניין'];
-const FIX=()=>[...FIX0,...fixCats],catsOf=()=>f.type=='in'?IN:f.fix?FIX():OUT;
+const FIX0=['בי״ס רועי','ישיבה איתן','הלוואה','חשמל','פלאפון','שכירות','תרומה','חיה חדר כושר','חיה לימודים','אינטרנט','ארנונה','גז','מים','וועד בניין','בריאות'];
+const FIX=()=>[...new Set([...FIX0,...fixCats])],catsOf=()=>f.type=='in'?IN:f.fix?FIX():OUT;
 function setKind(k){f.type=k=='in'?'in':'out';f.fix=k=='fix';f.cat='';f.adding=false;f.rec=k=='fix';if(k=='fix'&&!(f.n>=2))f.n=12;renderForm();$('#amt').focus()}
 const fixAddHTML=()=>`<div class="chips" style="grid-template-columns:1fr"><button onclick="f.adding=!f.adding;renderForm()">＋ הוצאה קבועה חדשה</button></div>${f.adding?`<div style="display:flex;gap:8px;align-items:center"><input id="nfc" maxlength="30" placeholder="שם ההוצאה הקבועה" style="flex:1;width:auto"><button class="bt" style="width:auto;margin:4px 0;padding:12px 18px" onclick="addFix()">הוספה</button></div>`:''}`;
 async function addFix(){const n=($('#nfc').value||'').trim().slice(0,30);if(!n||IN.includes(n)||OUT.includes(n)||FIX().includes(n))return;fixCats.push(n);f.cat=n;f.adding=false;renderForm();try{await saveSettings()}catch(e){toast()}}
