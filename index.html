@@ -221,11 +221,11 @@ function forecastEvents(n){const s=T();let b=balanceAt(s),mn=b,md=s,lo=b<minRese
   for(let i=1;i<=n;i++){const d=new Date();d.setDate(d.getDate()+i);const ds=ymd(d),ch=tx.filter(t=>cashDate(t)==ds).reduce((a,t)=>a+esg(t),0);b+=ch;if(b<mn){mn=b;md=ds}if(b<minReserve&&!lo)lo=ds;if(b<0&&!ng)ng=ds;dl.push({ds,b,ch})}
   return{dl,mn,md,lo,ng,end:b}}
 function monthMinus(y,m){const td=T(),ym=y+'-'+pad(m+1);if(ym<td.slice(0,7))return null;
-  const dim=new Date(y,m+1,0).getDate(),first=ym==td.slice(0,7)?+td.slice(8):1;let fd=null,lo=null,mn=0;
-  for(let d=first;d<=dim;d++){const ds=ym+'-'+pad(d),b=balanceAt(ds);if(b<0){if(!fd)fd=ds;if(b<mn)mn=b}if(b<minReserve&&!lo)lo=ds}
-  return{fd,lo,mn}}
+  const dim=new Date(y,m+1,0).getDate(),first=ym==td.slice(0,7)?+td.slice(8):1;let fd=null,lo=null,mn=0,ba=0;
+  for(let d=first;d<=dim;d++){const ds=ym+'-'+pad(d),b=balanceAt(ds);if(b<0){if(!fd){fd=ds;ba=b}if(b<mn)mn=b}if(b<minReserve&&!lo)lo=ds}
+  return{fd,lo,mn,ba}}
 function reserveAlertHTML(){const r=monthMinus(view.y,view.m),td=T(),sd=x=>dm(x).slice(0,5);if(!r)return '';
-  if(r.fd)return `<div class="alert-box">🚨 צפוי מינוס ${r.fd==td?'כבר היום':'ב־'+sd(r.fd)}. גובה המינוס החודש: ${fm(r.mn)}</div>`;
+  if(r.fd)return `<div class="alert-box">🚨 צפוי מינוס ${r.fd==td?'כבר היום':'ב־'+sd(r.fd)}: ${fm(r.ba)}.${r.mn<r.ba-0.5?' עד סוף החודש המינוס יגיע ל־'+fm(r.mn)+'.':''}</div>`;
   if(r.lo)return `<div class="alert-box">${r.lo==td?'היתרה היום ('+fm(balanceAt(td))+') נמוכה מהרף הבטוח ('+fm(minReserve)+')':'היתרה צפויה לרדת מתחת לרף הבטוח ('+fm(minReserve)+') ב־'+sd(r.lo)}. אין מינוס צפוי החודש.</div>`;
   return ''}
 function openForecast(n=30){const r=forecastEvents(n);
